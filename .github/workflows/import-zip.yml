@@ -1,0 +1,27 @@
+name: import-zip
+on:
+  push:
+    paths: ["import.zip"]
+  workflow_dispatch: {}
+permissions: { contents: write }
+concurrency: import-zip
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Décompresser, analyser, enregistrer
+        run: |
+          set -e
+          test -f import.zip || { echo "import.zip absent"; exit 1; }
+          echo "Empreinte SHA-256 du zip reçu :"; sha256sum import.zip
+          unzip -l import.zip | awk 'NR>3 {print $4}' | grep -E '(^/|\.\./)' && { echo "chemin dangereux dans le zip"; exit 1; } || true
+          mkdir /tmp/x && unzip -q import.zip -d /tmp/x
+          rm -rf /tmp/x/.github
+          if grep -rIEl 'AGE-SECRET-KEY-[0-9A-Z]{10,}|BEGIN [A-Z ]*PRIVATE KEY|github_pat_[A-Za-z0-9_]{20,}|gh[pousr]_[A-Za-z0-9]{30,}' /tmp/x; then echo "SECRET détecté dans le zip : import refusé"; exit 1; fi
+          rm -f import.zip
+          cp -a /tmp/x/. .
+          git config user.name "glore-import"; git config user.email "import@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && { echo "aucun changement"; exit 0; }
+          git commit -m "import du zip"; git push
