@@ -1,0 +1,160 @@
+
+=== G1. Base de nature « production » : le bac à sable n'existe pas
+  PASS  création des comptes de test
+  PASS  vendeur candidat puis approuvé
+  PASS  approbation par l'admin (aal2)
+  PASS  fichier du produit
+  PASS  commission de TEST 5 % (affilié 5–50 %)
+  PASS  soumission et validation du produit
+  PASS  publication par l'admin
+  PASS  produit publié
+  PASS  taux de change de TEST USD→CDF
+  PASS  nature de la base par défaut : production
+  PASS  aucun prestataire sandbox en production
+  PASS  aucun moyen de paiement sandbox en production
+  PASS  5 prestataires prévus, tous « planned » et désactivés (aucun faux prestataire opérationnel)
+  PASS  un prestataire « planned » ne peut pas être activé
+  PASS  un prestataire sandbox ne peut pas être activé en production
+  PASS  un prestataire « live » sans test réel daté est refusé
+  PASS  le simulateur sandbox est inutilisable en production (service)
+  PASS  l'admin ne peut pas déclarer la base « staging » par l'API
+  PASS  même postgres en contexte API ne peut pas déclarer « staging »
+  PASS  UPDATE direct de la nature en contexte API refusé
+  PASS  un acheteur ne voit aucun prestataire (réservé à l'admin)
+  PASS  l'admin voit les prestataires
+  PASS  un acheteur ne peut pas activer un prestataire (0 ligne modifiée)
+
+=== G1b. Une base déjà utilisée ne peut plus devenir « staging »
+  PASS  ouverture du verrou (base jetable, faux justificatifs) et moyen manuel activé
+  PASS  avec les paiements réels ouverts, passer en staging est refusé
+  PASS  moyen manuel : le compte de réception est communiqué
+  PASS  moyen manuel : mode indiqué « manual »
+  PASS  start_payment refusé pour un moyen manuel
+
+=== G2. Base « staging » : déclaration, bac à sable, verrou des paiements réels intact
+  PASS  création des comptes de test
+  PASS  vendeur candidat puis approuvé
+  PASS  approbation par l'admin (aal2)
+  PASS  fichier du produit
+  PASS  commission de TEST 5 % (affilié 5–50 %)
+  PASS  soumission et validation du produit
+  PASS  publication par l'admin
+  PASS  produit publié
+  PASS  taux de change de TEST USD→CDF
+  PASS  déclaration « staging » par le propriétaire de la base
+  PASS  nature de la base : staging
+  PASS  prestataire sandbox créé, désactivé
+  PASS  moyen sandbox créé, désactivé, marqué sandbox
+  PASS  déclarer « staging » une seconde fois ne change rien (rejouable)
+  PASS  toujours un seul prestataire sandbox
+  PASS  retour à « production » refusé (staging est définitif)
+  PASS  une base staging ne peut JAMAIS ouvrir les paiements réels
+  PASS  paiements réels toujours verrouillés
+  PASS  moyen réel (manuel) non activable en staging : real_payments_locked
+  PASS  moyen sandbox : prestataire non activé d'abord : provider_not_enabled
+  PASS  un acheteur ne peut pas activer le prestataire sandbox (0 ligne modifiée)
+  PASS  l'admin sans double authentification (aal1) ne peut pas activer le prestataire (0 ligne)
+  PASS  l'admin (aal2) active le prestataire sandbox
+  PASS  l'admin (aal2) active le moyen sandbox
+
+=== G3. Devis de paiement : tous les frais, sans surprise
+  PASS  devis USD→USD : total = prix, aucun frais caché
+  PASS  devis : environnement du moyen indiqué (sandbox)
+  PASS  devis CDF sans taux de change refusé
+  PASS  devis anonyme refusé
+  PASS  devis pour une devise non prise en charge par le moyen
+
+=== G4. Commande sandbox et démarrage du paiement (idempotent)
+  PASS  commande sandbox : montant = devis
+  PASS  commande sandbox : aucun compte de réception (le prestataire encaisse)
+  PASS  commande sandbox : mode automatique, environnement sandbox
+  PASS  rejeu de create_order : même commande (une seule)
+  PASS  un paiement automatique ne peut pas être « déclaré » à la main
+  PASS  l'admin ne peut pas confirmer à la main une commande automatique
+  PASS  un autre acheteur ne peut pas démarrer le paiement de cette commande
+  PASS  mal ne peut pas non plus
+  PASS  clé d'idempotence obligatoire
+  PASS  tentative créée en PENDING, montant et devise = commande
+  PASS  rejeu de start_payment : même tentative, aucune nouvelle
+  PASS  autre clé d'idempotence : on retrouve la tentative active (déjà active)
+  PASS  une seule tentative vivante
+  PASS  l'acheteur ne peut pas créer une tentative directement
+  PASS  l'acheteur ne peut pas modifier une tentative (se marquer payé)
+  PASS  le serveur (service_role) ne peut pas non plus écrire directement
+  PASS  l'acheteur voit sa tentative
+  PASS  un autre acheteur ne voit rien
+  PASS  l'admin voit la tentative
+  PASS  start_payment : réservé aux comptes connectés
+  PASS  gw_attach_reference interdit à l'acheteur
+  PASS  gw_apply_event interdit à l'acheteur
+  PASS  gw_apply_event interdit à anon
+  PASS  le serveur attache la référence du prestataire
+  PASS  …rejouable avec la même référence
+  PASS  …mais la référence est définitive
+
+=== G5. Webhooks : signature, rejeu, montants, état de la commande
+  PASS  signature INVALIDE : rejetée, aucun effet
+  PASS  …la tentative est toujours PENDING
+  PASS  …journalisée avec signature_valid=false
+  PASS  un faux événement ne consomme pas l'identifiant du vrai
+  PASS  événement PROCESSING valide : tentative → PROCESSING
+  PASS  …statut PROCESSING
+  PASS  paiement INSUFFISANT (40,00 au lieu de 50,00) : refusé
+  PASS  …tentative en échec « underpaid »
+  PASS  …commande toujours en attente, aucun accès ouvert, aucune écriture comptable
+  PASS  après échec, une nouvelle tentative est possible
+  PASS  référence 2
+  PASS  paiement EXCÉDENTAIRE (60,00) : refusé
+  PASS  référence 3
+  PASS  mauvaise devise : refusée
+  PASS  référence 4
+  PASS  événement pour une référence inconnue
+  PASS  PAIEMENT CORRECT : commande payée
+  PASS  …tentative PAID avec date de paiement
+  PASS  …commande payée
+  PASS  …paiement enregistré « verified » (un seul)
+  PASS  …écritures comptables : GLORE 2,50 + vendeur 47,50 (5 % de test)
+  PASS  …téléchargement ouvert (1 fichier)
+  PASS  REJEU du même événement : sans effet, même résultat
+  PASS  …(marqué « already »)
+  PASS  …toujours 2 écritures comptables
+  PASS  autre événement PAID sur la même tentative : doublon ignoré
+  PASS  …toujours 2 écritures, 1 paiement
+  PASS  journal des webhooks : événement unique par (prestataire, identifiant)
+  PASS  l'admin ne peut pas rouvrir un paiement par l'API (commande payée)
+  PASS  plus de nouvelle tentative sur une commande payée
+  PASS  chaînes de hachage intactes
+
+=== G6. Transitions, annulation, expiration, paiement tardif
+  PASS  transition interdite PAID → PENDING
+  PASS  montant d'une tentative immuable
+  PASS  référence prestataire immuable
+  PASS  tentatives non effaçables
+  PASS  pas deux tentatives vivantes pour une commande
+  PASS  référence
+  PASS  l'acheteur annule la commande
+  PASS  …la tentative passe à CANCELLED automatiquement
+  PASS  paiement reçu APRÈS annulation : signalé, jamais confirmé
+  PASS  …commande toujours annulée, aucune écriture
+  PASS  référence
+  PASS  la commande expire (délai dépassé)
+  PASS  tâche d'expiration (serveur)
+  PASS  …commande expirée et tentative EXPIRED
+  PASS  référence
+  PASS  refus du prestataire : tentative FAILED
+  PASS  …la commande reste payable (nouvelle tentative)
+  PASS  statut d'événement inconnu refusé
+
+=== G7. Remboursements : le statut du paiement suit
+  PASS  remboursement partiel de 10,00 (admin aal2)
+  PASS  …tentative PARTIALLY_REFUNDED, 10,00 remboursés
+  PASS  remboursement du solde
+  PASS  …tentative REFUNDED
+  PASS  …somme des écritures de la commande = 0
+  PASS  avalanche de 250 faux appels (signature invalide)
+  PASS  …le journal des faux appels est plafonné (200 par heure)
+  PASS  chaînes de hachage intactes à la fin
+  PASS  paiements réels TOUJOURS verrouillés à la fin
+  PASS  aucun moyen réel activé à la fin
+
+RÉSULTAT : 142 réussis, 0 échoués

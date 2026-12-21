@@ -1,0 +1,18 @@
+# Secrets : ne jamais les mettre dans le dépôt
+.env
+.env.*
+*.key
+cle_privee*
+*.pem
+.dev.vars
+# Sauvegardes (elles vont dans le dépôt séparé glore-backups, chiffrées)
+*.tar.age
+backups/
+# Fichiers de travail des tests
+node_modules/
+glore-site/tests/*.log
+glore-site/tests/data/
+glore-site/tests/shots/gfail-*
+glore-site/tests/run_both.done
+import.zip
+.DS_Store

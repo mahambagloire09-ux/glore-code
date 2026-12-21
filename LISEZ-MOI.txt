@@ -1,0 +1,10 @@
+GLORE · livraison complète
+glore-db/    base de données (migrations SQL, tests, sauvegardes chiffrées). Fichier à coller dans Supabase : glore-db/migrations/GLORE_installation_complete.sql
+glore-site/  site (public/), fonctions serveur Cloudflare (functions/), tests (tests/), guide technique (DEPLOIEMENT.md)
+Procédure Android : document « Procédure Android GLORE » (dans votre compte Claude).
+Aucun secret n'est contenu dans ces fichiers (config.js est vide, les clés vont dans les variables Cloudflare).
+Paiements réels : VERROUILLÉS en base (migration 006). Ils ne peuvent s'ouvrir qu'après tests réels, depuis l'éditeur SQL par le propriétaire de la base. Voir glore-site/DEPLOIEMENT.md.
+Les comptes, mots de passe et clés présents dans tests/ sont des valeurs FACTICES pour la base de test locale (adresses @test.local, mots de passe générés au hasard à chaque essai, clés « clef-de-test ») ; aucune ne donne accès à un service réel.
+Passerelle de paiement (migration 007) : noyau + faux prestataire de TEST uniquement, base « production » par défaut ; le projet de test se déclare avec glore-db/migrations/staging_declare.sql. Aucun vrai prestataire (mobile money, cartes, PayPal, Stripe, crypto) n'est branché : voir glore-site/DEPLOIEMENT.md, section « Passerelle de paiement ».
+Tests : glore-db/test/run_tests.sh (449), glore-db/test/run_gateway_tests.sh (142), glore-site/tests/run_both.sh (navigateur : 71 + 34, deux styles de clés). Résultats dans glore-db/out/ et glore-site/tests/*.txt.
+GitHub : ce dossier est prêt à devenir le dépôt privé « glore-code » (README.md, .gitignore, .github/workflows/, tools/). Cloudflare Pages : Root directory = glore-site. Détails : glore-site/DEPLOIEMENT.md, section « GitHub ».

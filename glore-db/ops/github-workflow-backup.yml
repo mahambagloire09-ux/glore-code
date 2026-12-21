@@ -1,0 +1,31 @@
+# GLORE · Gabarit GitHub Actions — ⚠ NON TESTÉ (nécessite le vrai projet Supabase et le second dépôt privé).
+# À placer dans le SECOND dépôt privé (« glore-backups »), avec une copie de ops/backup.sh. Le dépôt de CODE ne reçoit jamais le secret de la base.
+# Secrets du dépôt : SUPABASE_DB_URL (utilisateur de LECTURE SEULE, pas « postgres »). Variable : AGE_PUBLIC_KEY (clé PUBLIQUE « age1... » uniquement).
+# La clé PRIVÉE reste chez vous (jamais dans GitHub). Sans elle, personne ne peut lire les sauvegardes — vous non plus : gardez-la en 2 endroits.
+name: glore-backup
+on:
+  schedule: [{ cron: '17 2 * * *' }]
+  workflow_dispatch: {}
+permissions: { contents: write }
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Outils (age + client PostgreSQL de version >= serveur Supabase)
+        run: |
+          sudo apt-get update && sudo apt-get install -y age postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-17
+      - name: Sauvegarde chiffrée
+        env: { PGCONN: '${{ secrets.SUPABASE_DB_URL }}', AGE_RECIPIENT: '${{ vars.AGE_PUBLIC_KEY }}' }
+        run: |
+          chmod +x ops/backup.sh
+          test -n "$AGE_RECIPIENT" && case "$AGE_RECIPIENT" in age1*) ;; *) echo "clé publique invalide"; exit 1;; esac
+          ./ops/backup.sh backups
+      - name: Garder les 30 dernières sauvegardes
+        run: ls -1t backups/glore-*.tar.age | tail -n +31 | while read f; do rm -f "$f" "$f.sha256"; done
+      - name: Enregistrer dans le dépôt (fichiers chiffrés uniquement)
+        run: |
+          git config user.name "glore-backup"; git config user.email "backup@users.noreply.github.com"
+          git add backups; git diff --cached --quiet || git commit -m "sauvegarde chiffrée $(date -u +%F)"; git push

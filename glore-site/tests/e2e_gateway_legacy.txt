@@ -1,0 +1,41 @@
+== 1. Comptes et préparation (vendeur, produit publié : fixtures SQL)
+  PASS  3 comptes créés
+  PASS  produit publié
+== 2. Nature de la base et bandeau de test
+  PASS  bandeau de test affiché
+  PASS  base déclarée staging
+  PASS  paiements réels toujours verrouillés
+== 3. Administration : activer le prestataire et le moyen de TEST (double authentification requise)
+  PASS  admin en aal2
+  PASS  prestataires « prévus » non activables (aucun bouton, mention « non disponible »)
+  PASS  prestataire sandbox activé
+  PASS  moyen de test activé sans compte de réception (automatique)
+  PASS  un moyen réel reste inactivable (verrou)
+== 4. Acheteur : devis détaillé puis paiement de TEST
+  PASS  devis : prix, livraison numérique, frais de paiement/conversion, total, devise de règlement
+  PASS  devis : pas de débordement horizontal (mobile)
+  PASS  devis : mention « Paiement de TEST »
+  PASS  commande créée en attente
+  PASS  tentative PENDING
+  PASS  échec affiché, commande toujours impayée, aucun accès
+  PASS  sous-paiement jamais accepté comme payé
+  PASS  sur-paiement non confirmé automatiquement
+  PASS  statut PROCESSING
+  PASS  commande payée
+  PASS  commission GLORE 2,50 $ / vendeur 47,50 $ (frais de test 5 %)
+  PASS  accès au produit créé
+  PASS  4 tentatives dont 1 payée, une seule « vivante »
+  PASS  reçu marqué « TEST » avec référence et montant
+== 5. Webhooks : signature, rejeu
+  PASS  signature invalide : HTTP 401
+  PASS  état inchangé
+  PASS  le faux appel est journalisé (signature_valid = false)
+  PASS  prestataire inconnu refusé
+  PASS  l'admin voit les tentatives (Payé, Échec, test)
+  PASS  l'admin voit les webhooks (valide / INVALIDE)
+  PASS  commande remboursée
+  PASS  tentative REFUNDED
+  PASS  l'acheteur voit « Remboursée »
+  PASS  aucune erreur JavaScript pendant tout le parcours
+
+RÉSULTAT : 34 réussis, 0 échoués

@@ -1,0 +1,125 @@
+== 1. Visiteur anonyme
+  PASS  accueil vide et honnête (aucun faux produit)
+  PASS  pas de débordement horizontal (mobile)
+  PASS  catalogue vide
+  PASS  compte demande la connexion
+  PASS  commande anonyme refusée (401/403)
+== 2. Comptes
+  PASS  4 comptes créés via l'interface
+  PASS  doublon refusé en français
+  PASS  aucun rôle admin après inscription
+  PASS  zone admin refusée à un simple compte
+  PASS  pas de bandeau « environnement de test » en production
+== 3. Administration + double authentification
+  PASS  admin sans MFA bloqué sur l'écran MFA
+  PASS  mauvais code TOTP refusé
+  PASS  code TOTP valide : accès admin (aal2)
+  PASS  un vendeur ne peut pas fixer les commissions
+  PASS  taux global enregistré par l'admin
+  PASS  taux de change USD/CDF enregistré
+  PASS  verrou affiché : paiements réels verrouillés
+  PASS  bouton « Activer ce moyen » absent tant que le verrou est fermé
+  PASS  activation forcée par l'API refusée par la base (real_payments_locked)
+  PASS  l'admin ne peut pas ouvrir le verrou par l'API
+  PASS  après ouverture par le propriétaire de la base (test local), le site l'affiche
+  PASS  moyen de paiement activé après ajout d'un compte
+== 4. Vendeur
+  PASS  demande vendeur enregistrée
+  PASS  admin approuve le vendeur
+  PASS  fichier téléversé dans le dossier du vendeur
+  PASS  produit soumis
+  PASS  admin publie
+  PASS  le taux a bien été exigé
+== 5. Affilié, acheteur, paiement, téléchargement
+  PASS  code affilié généré (522A360B)
+  PASS  clic enregistré (empreinte, pas d'IP)
+  PASS  le paramètre ?ref est retiré de l'adresse
+  PASS  aucune IP en clair stockée
+  PASS  aucun script exécuté
+  PASS  le code est visible comme texte
+  PASS  produit : pas de débordement horizontal
+  PASS  commande créée avec coordonnées de réception
+  PASS  affiliation attribuée par le clic (source=click)
+  PASS  référence trop courte refusée
+  PASS  paiement déclaré
+  PASS  (contrôle ci-dessous via la fonction serveur)
+  PASS  téléchargement avant paiement refusé
+  PASS  commande payée
+  PASS  répartition 50 $ : Glore 2,50 / affilié 9,50 / vendeur 38,00
+  PASS  lien signé fourni par le serveur
+  PASS  le lien signé donne le fichier
+  PASS  lecture directe du fichier privé refusée
+  PASS  téléchargement compté (1 sur 5) et empreinte IP salée
+  PASS  avis publié puis doublon refusé
+  PASS  avis visible sur la page produit
+== 6. Ventes, soldes, remboursement
+  PASS  le vendeur voit sa vente et sa part
+  PASS  solde en période de sécurité (14 jours)
+  PASS  retrait refusé pendant la période de sécurité
+  PASS  l'affilié voit 9,50 $
+  PASS  l'affilié voit ses clics agrégés
+  PASS  l'affilié ne peut pas lire les clics bruts
+  PASS  l'affilié ne voit aucune commande d'autrui
+  PASS  suppression refusée avec explication (solde non nul)
+  PASS  commande remboursée
+  PASS  écritures de correction (inversion), solde net nul
+  PASS  l'acheteur voit « Remboursée »
+  PASS  téléchargement refusé après remboursement
+== 7. Signalement, sécurité, tâches planifiées, suppression de compte
+  PASS  signalement enregistré
+  PASS  robot (champ piège) ignoré sans rien enregistrer
+  PASS  cron sans secret : 403
+  PASS  cron : alertes envoyées (4)
+  PASS  messages Telegram sans e-mail ni nom
+  PASS  tous les journaux intacts
+  PASS  compte sans activité supprimé
+  PASS  connexion impossible après suppression
+== 8. Thèmes et écrans
+  PASS  bascule de thème
+  PASS  aucune erreur JavaScript pendant tout le parcours
+
+RÉSULTAT : 71 réussis, 0 échoués
+
+
+##### PAIEMENT DE TEST (base staging) #####
+== 1. Comptes et préparation (vendeur, produit publié : fixtures SQL)
+  PASS  3 comptes créés
+  PASS  produit publié
+== 2. Nature de la base et bandeau de test
+  PASS  bandeau de test affiché
+  PASS  base déclarée staging
+  PASS  paiements réels toujours verrouillés
+== 3. Administration : activer le prestataire et le moyen de TEST (double authentification requise)
+  PASS  admin en aal2
+  PASS  prestataires « prévus » non activables (aucun bouton, mention « non disponible »)
+  PASS  prestataire sandbox activé
+  PASS  moyen de test activé sans compte de réception (automatique)
+  PASS  un moyen réel reste inactivable (verrou)
+== 4. Acheteur : devis détaillé puis paiement de TEST
+  PASS  devis : prix, livraison numérique, frais de paiement/conversion, total, devise de règlement
+  PASS  devis : pas de débordement horizontal (mobile)
+  PASS  devis : mention « Paiement de TEST »
+  PASS  commande créée en attente
+  PASS  tentative PENDING
+  PASS  échec affiché, commande toujours impayée, aucun accès
+  PASS  sous-paiement jamais accepté comme payé
+  PASS  sur-paiement non confirmé automatiquement
+  PASS  statut PROCESSING
+  PASS  commande payée
+  PASS  commission GLORE 2,50 $ / vendeur 47,50 $ (frais de test 5 %)
+  PASS  accès au produit créé
+  PASS  4 tentatives dont 1 payée, une seule « vivante »
+  PASS  reçu marqué « TEST » avec référence et montant
+== 5. Webhooks : signature, rejeu
+  PASS  signature invalide : HTTP 401
+  PASS  état inchangé
+  PASS  le faux appel est journalisé (signature_valid = false)
+  PASS  prestataire inconnu refusé
+  PASS  l'admin voit les tentatives (Payé, Échec, test)
+  PASS  l'admin voit les webhooks (valide / INVALIDE)
+  PASS  commande remboursée
+  PASS  tentative REFUNDED
+  PASS  l'acheteur voit « Remboursée »
+  PASS  aucune erreur JavaScript pendant tout le parcours
+
+RÉSULTAT : 34 réussis, 0 échoués

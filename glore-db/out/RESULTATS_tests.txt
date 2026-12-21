@@ -1,0 +1,495 @@
+
+=== 0. Préparation (comptes de test)
+  PASS  création des comptes (profil + rôle acheteur automatiques)
+  PASS  seed chargé
+  PASS  10 comptes = 10 profils
+  PASS  chaque compte n'a QUE le rôle acheteur (sauf l'admin créé en base)
+  PASS  un seul admin en base
+
+=== 1. Faux administrateur : métadonnées et jeton falsifiés
+  PASS  compte inscrit avec metadata role=admin : aucun rôle admin attribué
+  PASS  is_admin() faux pour mal même avec jeton falsifié (app_metadata/user_metadata admin) en aal2
+  PASS  is_admin() vrai pour le vrai admin en aal2
+  PASS  is_admin() FAUX pour le vrai admin en aal1 (sans double authentification)
+  PASS  is_admin() faux sans jeton (anon)
+  PASS  mal ne peut pas s'ajouter le rôle admin
+  PASS  mal ne peut pas modifier un rôle existant
+  PASS  mal ne peut pas supprimer de rôle
+  PASS  même le vrai admin en aal2 ne peut pas créer d'admin par l'API (aucune règle d'écriture)
+  PASS  mal ne peut pas changer son statut de profil
+  PASS  mal ne peut pas lire auth.users
+  PASS  mal ne peut pas modifier auth.users (métadonnées)
+  PASS  mal peut modifier son nom affiché
+  PASS  fonction admin refusée à mal (aal2 + jeton falsifié)
+  PASS  fonction admin refusée au vrai admin en aal1
+  PASS  fonction admin refusée à anon
+  PASS  journal d'audit invisible pour le vrai admin en aal1
+  PASS  journal d'audit visible pour l'admin en aal2
+  PASS  table temporaire factice user_roles : is_admin() reste faux (search_path sûr)
+
+=== 2. Droits : aucune fonction ni table ouverte par erreur
+  PASS  toutes les tables de public ont la RLS activée
+  PASS  toutes les fonctions SECURITY DEFINER ont un search_path fixé finissant par pg_temp
+  PASS  aucune fonction de public/app exécutable par PUBLIC
+  PASS  anon n'a le droit d'exécuter AUCUNE fonction de public
+  PASS  authenticated : seules app.is_admin() est exécutable dans le schéma app
+  PASS  service_role n'a que 7 fonctions exécutables (track_click, submit_report, expire_orders, run_retention, verify_chains, gw_attach_reference, gw_apply_event)
+  PASS  anon : aucune écriture sur aucune table
+  PASS  authenticated : aucun TRUNCATE ni DELETE hors 3 tables ouvertes
+  PASS  colonnes sensibles : anon n'a aucun droit de lecture sur payout_details/buyer_id/rejection_reason
+  PASS  les 18 fonctions d'administration refusent mal / admin aal1 / acheteur (3 profils chacune)
+  PASS  les 4 fonctions réservées au serveur refusent anon, utilisateurs et même l'admin
+  PASS  appel direct d'une fonction interne app.* refusé
+  PASS  appel direct de app.eval_promo refusé
+  PASS  authenticated ne peut pas créer d'objet dans public
+  PASS  create_promo « plateforme » refusé à un non-admin
+  PASS  create_promo « plateforme » refusé à l'admin en aal1
+
+=== 3. Vendeur : candidature, produit, validation (avant toute commission configurée)
+  PASS  compte non confirmé ne peut pas devenir vendeur
+  PASS  SELL2 candidate
+  PASS  SELL1 candidate
+  PASS  vendeur en attente ne peut pas créer de produit
+  PASS  mal ne peut pas approuver un vendeur
+  PASS  vendeur en attente invisible pour le public
+  PASS  l'admin (aal2) approuve SELL2
+  PASS  l'admin (aal2) approuve SELL1
+  PASS  SELL2 a maintenant le rôle seller
+  PASS  SELL2 ne peut pas s'auto-approuver / changer son statut
+  PASS  SELL2 ne peut pas écrire dans un autre vendeur (0 ligne modifiée)
+  PASS  …et la boutique de SELL1 n'a pas changé
+  PASS  produits P1 et P2 créés en brouillon
+  PASS  SELL2 ne peut pas créer un produit au nom de SELL1
+  PASS  SELL2 ne peut pas se publier lui-même (colonne status interdite)
+  PASS  SELL2 ne peut pas insérer directement un produit déjà publié
+  PASS  prix zéro refusé (produits gratuits exclus)
+  PASS  soumission sans fichier refusée
+  PASS  fichier hors du dossier du vendeur refusé
+  PASS  fichier dans le dossier du vendeur accepté
+  PASS  fichier de SELL1
+  PASS  soumission refusée tant que l'admin n'a PAS fixé de commission (aucun taux imposé par défaut)
+
+=== 4. Commissions, taux de change, moyen de paiement (VALEURS DE TEST, pas des recommandations)
+  PASS  plafond de garde : commission GLORE 60 % refusée
+  PASS  scope global avec scope_id refusé
+  PASS  commission globale de test : 10 % GLORE, affilié 0–30 % du reste
+  PASS  commission_settings : modification interdite (même admin)
+  PASS  commission_settings : modification interdite (même postgres)
+  PASS  taux de change de test USD→CDF 2800
+  PASS  taux de change : modification interdite
+  PASS  ajout d'un compte de réception de test
+
+=== 5b. Verrou strict des paiements réels (migration 006) — fermé par défaut
+  PASS  le verrou est FERMÉ dès l'installation
+  PASS  un compte connecté voit seulement « verrouillé » (aucune preuve exposée)
+  PASS  le vrai admin (aal2) voit l'état détaillé
+  PASS  l'admin (aal2) ne peut pas activer un moyen de paiement : real_payments_locked
+  PASS  l'admin ne peut pas créer un moyen déjà activé : real_payments_locked
+  PASS  même le propriétaire de la base (postgres) ne peut pas activer un moyen tant que le verrou est fermé
+  PASS  aucun moyen de paiement n'est activé
+  PASS  anon ne peut pas lire le verrou
+  PASS  authenticated ne peut pas lire le verrou
+  PASS  l'admin (aal2) ne peut pas lire/modifier la table du verrou
+  PASS  la clé service ne peut pas modifier la table du verrou
+  PASS  l'admin (aal2) ne peut pas appeler la fonction d'ouverture
+  PASS  la clé service ne peut pas appeler la fonction d'ouverture
+  PASS  même en superutilisateur, un contexte API (jeton présent) ne peut pas ouvrir
+  PASS  même en superutilisateur, un UPDATE direct en contexte API est refusé
+  PASS  preuve manquante : référence de projet invalide refusée
+  PASS  preuve manquante : empreinte du rapport invalide refusée
+  PASS  preuve manquante : confirmation d'e-mail non réactivée refusée
+  PASS  justification obligatoire
+  PASS  après ces refus, le verrou est toujours fermé
+  PASS  suppression du verrou refusée (même postgres)
+  PASS  TRUNCATE du verrou refusé (même postgres)
+  PASS  aucune ouverture n'est journalisée
+  PASS  OUVERTURE légitime (session propriétaire, 3 preuves + justification) — sur la base de TEST uniquement
+  PASS  verrou ouvert
+  PASS  l'admin voit les preuves enregistrées
+  PASS  un compte connecté voit seulement « ouvert » (sans preuve)
+  PASS  anon ne peut pas appeler payments_status
+  PASS  l'ouverture est journalisée
+  PASS  le journal est non modifiable (même postgres)
+  PASS  le journal est non effaçable (même postgres)
+  PASS  activation du moyen de paiement manuel
+  PASS  un moyen « planned » ne peut pas être activé
+  PASS  un moyen « active » sans test réel daté est refusé
+  PASS  mal ne peut pas modifier les moyens de paiement (0 ligne modifiée)
+  PASS  mal ne voit pas les numéros de compte inactifs
+  PASS  réglage inconnu refusé
+  PASS  réglage hors bornes refusé (hold_days=999)
+  PASS  réglage non numérique refusé
+  PASS  mal ne peut pas modifier les réglages (0 ligne modifiée)
+  PASS  …et le réglage n'a pas bougé
+  PASS  SELL2 soumet son produit
+  PASS  SELL1 soumet son produit
+  PASS  mal ne peut pas valider un produit
+  PASS  SELL2 ne peut pas auto-valider
+  PASS  produit en revue invisible pour le public
+  PASS  l'admin publie P2
+  PASS  l'admin publie P1
+  PASS  le public voit 2 produits publiés
+  PASS  le public ne peut pas lire la raison de refus
+  PASS  le public ne peut pas lire les coordonnées de versement vendeur
+  PASS  un autre utilisateur ne peut pas lire payout_details vendeur
+  PASS  SELL2 ne peut plus modifier directement son produit publié (0 ligne modifiée, révision obligatoire)
+  PASS  …le prix n'a pas changé
+  PASS  SELL2 propose une révision (nouveau titre)
+  PASS  mal ne peut pas valider une révision
+  PASS  l'admin valide la révision
+  PASS  le titre est mis à jour après validation
+
+=== 5. Affiliation, codes promo, commandes
+  PASS  un acheteur ne peut pas enregistrer de clic (fonction serveur)
+  PASS  anon non plus
+  PASS  AFF1 devient affilié
+  PASS  AFF2 devient affilié
+  PASS  devenir affilié ne donne pas d'autre rôle que affiliate
+  PASS  code affilié inconnu : pas de clic enregistré
+  PASS  deux clics identiques en 10 minutes = un seul clic enregistré
+  PASS  le clic expire dans 30 jours
+  PASS  visiteur invalide refusé
+  PASS  commande A : montant 50,00 $ = 5000, attribuée au clic AFF1
+  PASS  idempotence : même clé = même commande
+  PASS  …et une seule commande existe
+  PASS  même clé pour un autre produit refusée
+  PASS  clé d'idempotence trop courte refusée
+  PASS  un vendeur ne peut pas acheter son propre produit
+  PASS  anon ne peut pas commander
+  PASS  devise de paiement non proposée refusée
+  PASS  AUTO-AFFILIATION : l'affilié qui achète via son propre clic ne reçoit aucune commission
+  PASS  annulation de cette commande
+  PASS  annulation de la commande d'un autre refusée
+  PASS  DERNIER CLIC : AFF2 (dernier clic valide) l'emporte sur AFF1
+  PASS  annulation
+  PASS  clic expiré (31 jours) : aucune attribution
+  PASS  annulation
+
+=== 5b. Codes promo
+  PASS  code GLORE : seul l'admin peut en créer
+  PASS  l'admin crée GLORE10 (10 %)
+  PASS  réduction à 100 % refusée (produits gratuits exclus)
+  PASS  réduction nulle refusée
+  PASS  SELL2 crée un code vendeur S2OFF20 (20 %)
+  PASS  un acheteur simple ne peut pas créer de code
+  PASS  un vendeur ne peut pas créer un code sur le produit d'un autre
+  PASS  AFF2 crée un code affilié AFF2PROMO (10 %)
+  PASS  code affilié au-dessus du plafond refusé
+  PASS  code en double refusé
+  PASS  …aucune ligne visible même avec le droit de lecture
+  PASS  GLORE10 inutilisable tant que le vendeur n'a pas accepté la promotion
+  PASS  un acheteur simple ne peut pas rejoindre un code GLORE
+  PASS  code GLORE inexistant refusé
+  PASS  un vendeur ne peut pas inscrire un autre vendeur par insertion directe
+  PASS  SELL2 accepte les codes GLORE
+  PASS  …l'inscription existe bien (1 ligne)
+  PASS  aperçu du code : réduction 500 sur 5000
+  PASS  CODE AFFILIÉ PRIORITAIRE : AFF2 gagne malgré le clic AFF1 ; réduction 10 % -> 4500
+  PASS  même code une seconde fois par le même acheteur refusé (1 usage par personne)
+  PASS  AUTO-AFFILIATION par code : AFF2 ne peut pas utiliser son propre code
+  PASS  CODE GLORE : réduction appliquée mais le clic AFF1 reste l'attribution
+  PASS  annulation
+  PASS  CODE VENDEUR : réduction 20 % -> 4000, attribution par clic conservée
+  PASS  annulation
+  PASS  code vendeur sur le produit d'un autre vendeur refusé
+  PASS  code affilié expiré inséré en base (test)
+  PASS  CODE AFFILIÉ EXPIRÉ : refusé, il ne remplace jamais l'attribution
+  PASS  …aucune commande n'a été créée par cette tentative
+  PASS  produit gratuit impossible (prix > 0 imposé)
+
+=== 6. Paiement, commissions exactes, blocage 14 jours
+  PASS  commande A : en attente de paiement, 0 écriture comptable
+  PASS  numéro de référence trop court refusé
+  PASS  un autre acheteur ne peut pas payer la commande de buy1
+  PASS  buy1 déclare son paiement
+  PASS  mal ne peut pas confirmer un paiement
+  PASS  l'admin sans double authentification ne peut pas confirmer
+  PASS  …aucune écriture comptable après ces refus
+  PASS  l'admin (aal2) confirme
+  PASS  VENDEUR : 36 $ (3600)
+  PASS  GLORE : 5 $ (500)
+  PASS  AFFILIÉ : 9 $ (900)
+  PASS  total des parts = montant payé exactement
+  PASS  l'affilié des écritures est bien AFF1
+  PASS  blocage : parts disponibles seulement dans ~14 jours
+  PASS  confirmation rejouée : sans effet (idempotente)
+  PASS  …toujours 3 écritures
+  PASS  téléchargement créé pour l'acheteur
+  PASS  notification de vente pour le vendeur
+  PASS  SELL2 : 36 $ en attente, 0 disponible
+  PASS  SELL2 renseigne ses coordonnées de versement
+  PASS  versement refusé pendant le blocage
+  PASS  un acheteur simple n'est pas bénéficiaire
+  PASS  buy2 déclare son paiement pour la commande avec code AFF2PROMO
+  PASS  …référence déjà utilisée : refusée
+  PASS  …et une alerte de fraude est créée à chaque tentative (2 tentatives)
+  PASS  buy2 déclare avec une vraie référence puis l'admin confirme
+  PASS  commande avec code : vendeur 32,40 $ (3240)
+  PASS  commande avec code : GLORE 4,50 $ (450)
+  PASS  commande avec code : AFF2 (code prioritaire) 8,10 $ (810)
+  PASS  total = montant réellement payé après remise (4500)
+  PASS  SELL2 : 68,40 $ en attente (3600 + 3240)
+  PASS  calc_split : 5000 sur 10 %/20 % = 500/900/3600
+  PASS  calc_split : somme exacte et jamais négative sur 20 000 cas (arrondis)
+
+=== 7. Versements et REMBOURSEMENT APRÈS VERSEMENT (vendeur, affilié, GLORE)
+  PASS  l'admin met le blocage à 0 jour pour la suite des tests (réglage administrable)
+  PASS  AFF1 renseigne ses coordonnées de versement
+  PASS  AFF1 ne peut pas changer son propre statut
+  PASS  commande B (buy3, clic AFF1) confirmée
+  PASS  numéro de paiement = numéro de versement de l'affilié : alerte (sans blocage)
+  PASS  B : vendeur 3600 / GLORE 500 / affilié 900
+  PASS  SELL2 : 36 $ disponibles (blocage 0 jour) et 68,40 $ encore en attente
+  PASS  AFF1 : 9 $ disponibles, 9 $ en attente (commande A)
+  PASS  versement supérieur au disponible refusé (le « en attente » ne compte pas)
+  PASS  SELL2 demande 36 $
+  PASS  une seconde demande ouverte dans la même devise est refusée
+  PASS  mal ne peut pas approuver un versement
+  PASS  le vendeur ne peut pas modifier son versement
+  PASS  l'admin approuve
+  PASS  marquer payé sans référence ni preuve refusé
+  PASS  marqué payé avec référence + preuve
+  PASS  rejouer le même marquage est sans effet
+  PASS  un seul justificatif enregistré
+  PASS  un versement payé ne peut plus être rejeté
+  PASS  même en base : un versement payé ne revient pas en arrière
+  PASS  même en base : montant d'un versement non modifiable
+  PASS  SELL2 : disponible 3600, déjà versé 3600, net 0
+  PASS  AFF1 demande 9 $
+  PASS  versement de l'affilié approuvé
+  PASS  même en base : passer en « payé » sans référence ni preuve est impossible
+  PASS  puis payé avec référence et preuve
+  PASS  transfert GLORE supérieur au disponible refusé
+  PASS  GLORE transfère sa part disponible (5 $) vers son compte
+  PASS  mal ne peut pas enregistrer de transfert
+  PASS  mal ne peut pas rembourser
+  PASS  remboursement supérieur au payé refusé
+  PASS  clé d'idempotence obligatoire
+  PASS  remboursement complet de B (50 $)
+  PASS  remboursement rejoué : sans effet
+  PASS  B : écritures de VENTE conservées (3) + écritures de CORRECTION ajoutées (3), rien supprimé
+  PASS  B : la somme de toutes les écritures revient à 0
+  PASS  corrections : vendeur -3600 / GLORE -500 / affilié -900
+  PASS  commande B = remboursée ; paiement = remboursé
+  PASS  accès au téléchargement révoqué
+  PASS  le client ne peut plus télécharger
+  PASS  rembourser deux fois la même commande refusé
+
+=== 7b. SOLDES NÉGATIFS : suivis par bénéficiaire et par devise, récupérés sur les gains futurs
+  PASS  SELL2 : net -36 $ (déjà versé, puis remboursé) ; la partie en attente (68,40 $) n'est pas touchée
+  PASS  AFF1 : net -9 $
+  PASS  GLORE : net -5 $ (déjà transféré)
+  PASS  SELL2 ne peut rien retirer tant que le solde est négatif
+  PASS  AFF1 non plus
+  PASS  le journal n'a jamais été effacé : toutes les écritures d'origine existent encore
+  PASS  chaque ligne de correction pointe vers l'écriture d'origine
+
+=== 8. SÉPARATION STRICTE DES DEVISES
+  PASS  commande en CDF d'un produit en USD : montant converti au taux 2800, taux et devises conservés
+  PASS  payée et confirmée
+  PASS  CDF : GLORE 560 000 / vendeur 5 040 000 (écritures en CDF)
+  PASS  toutes les écritures de cette commande sont en CDF
+  PASS  SELL1 voit deux soldes séparés : CDF et USD (USD = 0)
+  PASS  SELL1 : le CDF disponible ne finance pas un versement en USD
+  PASS  commande CDF de SELL2 payée
+  PASS  SELL2 : USD reste négatif (-36 $) PENDANT que le CDF est positif (12 600 000)
+  PASS  SELL2 retire son CDF malgré le solde USD négatif (aucun mélange)
+  PASS  le versement est bien en CDF
+  PASS  USD toujours à -3600 après ce versement CDF
+  PASS  l'admin change le taux : USD→CDF 3000
+  PASS  nouvelle commande : taux 3000
+  PASS  l'ancienne commande garde son taux 2800
+  PASS  annulation de la commande de test
+  PASS  aucune somme n'est jamais mélangée : par devise, ventes - corrections - versements = solde net (contrôle croisé SQL)
+
+=== 7c. Récupération sur les gains futurs
+  PASS  nouvelle vente (C) confirmée
+  PASS  SELL2 : le nouveau gain de 36 $ efface le solde négatif (net 0)
+  PASS  AFF1 : net 0
+  PASS  GLORE : net 0
+  PASS  toujours rien à retirer (la dette est remboursée, pas d'excédent)
+  PASS  vente D (sans affilié) confirmée
+  PASS  D : sans affilié, le vendeur reçoit 45 $ et GLORE 5 $
+  PASS  SELL2 : net 45 $ retirables
+  PASS  SELL2 demande 45 $
+
+=== 7d. Remboursements PARTIELS cumulés (produit P1, 20 $)
+  PASS  commande E (20 $) confirmée
+  PASS  E : GLORE 2 $ / vendeur 18 $
+  PASS  remboursement partiel 1 : 5 $
+  PASS  E : statut partiellement remboursé
+  PASS  corrections proportionnelles : vendeur -450 / GLORE -50
+  PASS  accès téléchargement conservé après un remboursement partiel
+  PASS  remboursement partiel 2 : 5 $ de plus
+  PASS  cumul exact : corrections totales vendeur -900 / GLORE -100
+  PASS  dépassement du reste remboursable refusé (reste 10 $)
+  PASS  dernier remboursement : le reste (10 $) => remboursement total
+  PASS  E : somme des écritures = 0, aucune écriture supprimée (2 ventes + 6 corrections en 3 remboursements)
+  PASS  E : remboursée, accès révoqué
+  PASS  tout remboursement est tracé dans le journal d'audit (3 sur E + 1 sur B)
+
+=== 9. Journaux protégés au niveau PostgreSQL + détection de falsification
+  PASS  chaînes de hachage intactes (6 journaux)
+  PASS  visible aussi pour l'admin (aal2)
+  PASS  refusée à un utilisateur ordinaire (pas admin)
+  PASS  refusée à l'admin sans double authentification
+  PASS  commission_ledger : UPDATE refusé même au propriétaire (postgres)
+  PASS  commission_ledger : DELETE refusé même au propriétaire (postgres)
+  PASS  commission_ledger : TRUNCATE refusé même au propriétaire (postgres)
+  PASS  commission_ledger : UPDATE refusé à l'admin (aal2) par l'interface
+  PASS  commission_ledger : DELETE refusé à l'admin (aal2) par l'interface
+  PASS  commission_ledger : écriture refusée à la clé service_role
+  PASS  audit_log : UPDATE refusé même au propriétaire (postgres)
+  PASS  audit_log : DELETE refusé même au propriétaire (postgres)
+  PASS  audit_log : TRUNCATE refusé même au propriétaire (postgres)
+  PASS  audit_log : UPDATE refusé à l'admin (aal2) par l'interface
+  PASS  audit_log : DELETE refusé à l'admin (aal2) par l'interface
+  PASS  audit_log : écriture refusée à la clé service_role
+  PASS  payout_events : UPDATE refusé même au propriétaire (postgres)
+  PASS  payout_events : DELETE refusé même au propriétaire (postgres)
+  PASS  payout_events : TRUNCATE refusé même au propriétaire (postgres)
+  PASS  payout_events : UPDATE refusé à l'admin (aal2) par l'interface
+  PASS  payout_events : DELETE refusé à l'admin (aal2) par l'interface
+  PASS  payout_events : écriture refusée à la clé service_role
+  PASS  exchange_rates : UPDATE refusé même au propriétaire (postgres)
+  PASS  exchange_rates : DELETE refusé même au propriétaire (postgres)
+  PASS  exchange_rates : TRUNCATE refusé même au propriétaire (postgres)
+  PASS  exchange_rates : UPDATE refusé à l'admin (aal2) par l'interface
+  PASS  exchange_rates : DELETE refusé à l'admin (aal2) par l'interface
+  PASS  exchange_rates : écriture refusée à la clé service_role
+  PASS  platform_transfers : UPDATE refusé même au propriétaire (postgres)
+  PASS  platform_transfers : DELETE refusé même au propriétaire (postgres)
+  PASS  platform_transfers : TRUNCATE refusé même au propriétaire (postgres)
+  PASS  platform_transfers : UPDATE refusé à l'admin (aal2) par l'interface
+  PASS  platform_transfers : DELETE refusé à l'admin (aal2) par l'interface
+  PASS  platform_transfers : écriture refusée à la clé service_role
+  PASS  refunds : modification refusée
+  PASS  refunds : suppression refusée
+  PASS  order_items : modification refusée
+  PASS  payout_proofs : modification refusée
+  PASS  orders : montant payé non modifiable
+  PASS  orders : acheteur non modifiable
+  PASS  orders : une commande payée ne redevient pas « en attente »
+  PASS  orders : suppression refusée
+  PASS  payments : montant non modifiable
+  PASS  payments : suppression refusée
+  PASS  payouts : suppression refusée
+  PASS  l'admin ne peut pas désactiver les protections (pas propriétaire)
+  PASS  l'admin ne peut pas contourner les déclencheurs (session_replication_role)
+  PASS  FALSIFICATION simulée par le propriétaire (déclencheur coupé) : la vérification la DÉTECTE
+  PASS  …après annulation de la simulation, la chaîne est de nouveau intacte
+  PASS  falsification d'une ligne d'audit : détectée aussi
+  PASS  journal d'audit : aucune VALEUR de téléphone ou de compte (seuls les noms de colonnes modifiées sont notés)
+  PASS  audit : les confirmations de paiement sont tracées avec l'identité de l'admin
+
+=== 10. Qui voit quoi (RLS)
+  PASS  buy1 voit uniquement ses commandes
+  PASS  buy2 ne voit aucune commande de buy1
+  PASS  un vendeur ne voit aucune commande (ni acheteur) directement
+  PASS  …ni les lignes de commande
+  PASS  …ni les paiements
+  PASS  SELL2 voit ses ventes par la vue dédiée (A, code AFF2, B remboursée, C, D, CDF)
+  PASS  …cette vue n'expose aucune colonne acheteur
+  PASS  SELL2 ne voit jamais les écritures de GLORE ni des autres
+  PASS  un affilié ne voit que ses propres écritures
+  PASS  AFF1 voit ses commissions par la vue dédiée (A, B, correction de B, C)
+  PASS  l'affilié ne lit pas les clics bruts
+  PASS  …mais ses statistiques agrégées existent
+  PASS  anon ne lit pas les commandes
+  PASS  anon ne lit pas le journal comptable
+  PASS  anon ne lit pas les comptes de réception
+  PASS  anon ne lit pas l'identité des auteurs d'avis
+  PASS  aucun utilisateur ne lit les clés d'idempotence
+  PASS  ni les événements de limitation
+  PASS  SELL1 ne voit pas les fichiers de SELL2
+  PASS  l'admin sans double authentification ne voit rien
+  PASS  l'admin en aal2 voit tout
+  PASS  écriture directe d'un faux solde par un utilisateur impossible
+  PASS  création directe d'une commande à prix réduit impossible
+
+=== 11. Téléchargements, avis, limites, expiration
+  PASS  un autre utilisateur ne peut pas télécharger le fichier de buy1
+  PASS  anon non plus
+  PASS  l'acheteur obtient le chemin du fichier (dossier du vendeur), 4 usages restants
+  PASS  limite de téléchargements atteinte (5)
+  PASS  chaque téléchargement est journalisé (5)
+  PASS  avis refusé sans achat vérifié (commande non payée)
+  PASS  annulation
+  PASS  avis d'un autre sur l'achat de buy1 refusé
+  PASS  note hors 1-5 refusée
+  PASS  buy1 note son achat vérifié
+  PASS  un seul avis par achat
+  PASS  le public voit l'avis
+  PASS  mal ne peut pas masquer un avis
+  PASS  l'admin masque l'avis
+  PASS  avis masqué : invisible pour le public
+  PASS  limite de commandes : 1 par heure (réglage administrable)
+  PASS  buy1 dépasse la limite
+  PASS  limite remise à 10
+  PASS  (simulation) la commande dépasse son délai
+  PASS  expire_orders est réservé au serveur
+  PASS  le serveur expire la commande
+  PASS  …statut expiré
+  PASS  paiement impossible sur une commande expirée
+
+=== 12. Rétention des données
+  PASS  données anciennes fabriquées pour le test
+  PASS  run_retention est réservé au serveur
+  PASS  purge : 1 clic / 1 rate_event / 1 alerte fraude / 1 ip de téléchargement / 1 webhook
+  PASS  le clic ancien est agrégé en statistiques avant suppression
+  PASS  les alertes de fraude encore ouvertes sont conservées
+  PASS  les données récentes sont conservées (clics, rate_events, webhooks)
+  PASS  les écritures comptables et le journal d'audit ne sont JAMAIS purgés
+  PASS  téléphone de paiement masqué après 24 mois (simulation annulée ensuite)
+  PASS  …après annulation, le numéro d'origine est intact
+
+=== 13. Suppression de compte contrôlée
+  PASS  buy1 avec une commande ouverte : suppression refusée
+  PASS  annulation
+  PASS  SELL2 (solde non nul, versement en cours) : suppression refusée
+  PASS  …raisons : versement en cours et solde non nul
+  PASS  AFF1 (gains en attente) : suppression refusée
+  PASS  buy3 (aucune commande ouverte) : suppression acceptée
+  PASS  profil anonymisé
+  PASS  téléphone de paiement effacé
+  PASS  écritures comptables intactes après suppression
+  PASS  la commande remboursée de buy3 reste dans les livres
+  PASS  un compte supprimé ne peut plus commander
+  PASS  …ni se réactiver lui-même
+
+=== 14. Signalements / retrait (droit d'auteur, règles)
+  PASS  un utilisateur connecté ne peut pas appeler submit_report directement
+  PASS  limite anti-abus : 6e signalement du même contact refusé (5/24 h)
+  PASS  description trop courte refusée
+  PASS  mal ne voit aucun signalement
+  PASS  le vendeur voit les signalements de SES produits, sans l'identité du plaignant
+  PASS  …colonnes de la vue sans coordonnées
+  PASS  SELL2 ne peut pas contester un signalement qui ne le concerne pas
+  PASS  mal ne peut pas décider
+  PASS  l'admin retient le signalement et révoque les accès
+  PASS  décision rejouée : sans effet
+  PASS  produit retiré, invisible du public
+  PASS  un seul avertissement au vendeur
+  PASS  accès aux achats de ce produit révoqués
+  PASS  un produit retiré ne peut plus être commandé
+  PASS  un produit retiré ne peut pas être republié directement
+  PASS  SELL1 dépose une contre-notification
+  PASS  …statut : contre-notification, historique chaîné conservé
+
+=== 14b. Re-fermeture du verrou : tout s'arrête, défense en profondeur dans create_order
+  PASS  re-fermeture par le propriétaire de la base
+  PASS  tous les moyens de paiement sont désactivés automatiquement
+  PASS  create_order refuse toute commande verrou fermé : real_payments_locked
+  PASS  l'admin ne peut pas réactiver un moyen après re-fermeture
+  PASS  re-fermer depuis l'API est refusé
+  PASS  preuves effacées à la re-fermeture
+  PASS  le journal contient ouverture + re-fermeture (2 lignes)
+
+=== 15. Contrôles finaux
+  PASS  chaînes de hachage toujours intactes après toute la suite
+  PASS  aucune devise mélangée : chaque écriture a la devise de sa commande
+  PASS  somme des écritures par commande = montant payé - remboursé (toutes commandes confirmées)
+  PASS  aucun montant payé nul ou négatif
+  PASS  aucun compte (sauf l'admin créé en base) n'a le rôle admin
+
+RÉSULTAT : 449 réussis, 0 échoués

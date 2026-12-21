@@ -1,0 +1,82 @@
+=== SAUVEGARDE CHIFFRÉE (base de test, verrou fermé)
+-rw------- 20 glore-20261220T051829Z.tar.age
+-rw------- 20 glore-20261220T051829Z.tar.age.sha256
+
+=== RESTAURATION + COMPARAISON
+1) Vérification de l'empreinte du fichier chiffré
+glore-20261220T051829Z.tar.age: OK
+2) Déchiffrement avec la clé privée
+3) Création d'une base VIDE et restauration
+NOTICE:  database "g_restore" does not exist, skipping
+psql:glore-db/ops/post_restore.sql:2: NOTICE:  trigger "on_auth_user_created" for relation "auth.users" does not exist, skipping
+4) Comparaison données + règles (empreinte base source / base restaurée)
+   lignes d'empreinte comparées : 827
+   data      source=50   restaurée=50  
+   func      source=91   restaurée=91  
+   policy    source=70   restaurée=70  
+   trigger   source=74   restaurée=74  
+   acl       source=54   restaurée=54  
+   colacl    source=66   restaurée=66  
+   schemaacl source=2    restaurée=2   
+   defacl    source=1    restaurée=1   
+   con       source=241  restaurée=241 
+   idx       source=88   restaurée=88  
+   view      source=5    restaurée=5   
+   rls       source=49   restaurée=49  
+   chain     source=6    restaurée=6   
+   bal       source=8    restaurée=8   
+   RÉSULTAT : empreintes IDENTIQUES (données et règles)
+5) Contenu du manifeste
+glore-backup-manifest-v1
+created_utc=20261220T051829Z
+server=PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit
+   tables listées : 49
+
+=== COMPORTEMENT DE LA BASE RESTAURÉE
+
+=== R1. Règles de sécurité sur la base restaurée
+  PASS  RLS activée sur toutes les tables
+  PASS  aucune fonction exécutable par anon
+  PASS  toutes les fonctions SECURITY DEFINER ont un search_path fixé
+  PASS  faux admin (jeton falsifié, aal2) : toujours refusé
+  PASS  vrai admin en aal1 : refusé ; en aal2 : accepté
+  PASS  …aal2
+  PASS  personne ne s'attribue le rôle admin
+  PASS  journal comptable : modification refusée (propriétaire)
+  PASS  journal comptable : modification refusée (admin interface)
+  PASS  journal d'audit : suppression refusée
+  PASS  commandes : montant payé non modifiable
+  PASS  chaînes de hachage intactes après restauration
+  PASS  anon ne lit pas les commandes
+  PASS  buy2 ne voit que ses propres commandes
+  PASS  SELL2 ne voit aucune commande directement
+  PASS  un utilisateur ne peut pas lire les coordonnées de versement d'un vendeur
+  PASS  commission : modification interdite
+  PASS  verrou des paiements réels : FERMÉ après restauration (refermé automatiquement)
+  PASS  …et aucun moyen de paiement n'est activé après restauration
+
+=== R2. La base restaurée continue de fonctionner (nouvelle vente, chaînes prolongées)
+  PASS  (base de TEST jetable) ouverture du verrou avec de faux justificatifs, pour rejouer une vente
+  PASS  (base de TEST jetable) réactivation du moyen de paiement
+  PASS  nouvelle commande après restauration
+  PASS  déclaration de paiement
+  PASS  confirmation par l'admin (aal2)
+  PASS  3 nouvelles écritures (vendeur 45 $, GLORE 5 $, pas d'affilié) à la suite de la chaîne
+  PASS  …la chaîne de hachage reste intacte après prolongation
+  PASS  remboursement après restauration : somme de la commande revient à 0
+  PASS  …écritures de correction ajoutées, rien supprimé
+
+RÉSULTAT : 28 réussis, 0 échoués
+
+=== TESTS NÉGATIFS (mauvaise clé, fichier altéré…)
+  PASS  la bonne clé déchiffre
+  PASS  une autre clé ne peut PAS déchiffrer
+  PASS  un octet modifié : le déchiffrement échoue (authentifié)
+  PASS  un octet modifié : l'empreinte sha256 ne correspond plus
+  PASS  fichier tronqué refusé
+  PASS  aucune donnée lisible dans le fichier chiffré (noms, références, téléphones, e-mails)
+  PASS  contrôle : ces mots existent bien dans la version déchiffrée (3 lignes) → le test précédent est valable
+  PASS  le script refuse une clé PRIVÉE à la place de la clé publique
+  PASS  aucune clé privée dans les fichiers destinés au dépôt (ops, migrations, test)
+  PASS  aucune clé privée dans le dossier des sauvegardes
+RÉSULTAT : 10 réussis, 0 échoués

@@ -1,0 +1,17 @@
+# COPIE DE RÉFÉRENCE. Le fichier utilisé se trouve à la racine du dépôt : .github/workflows/cron.yml (version qui ne fait rien tant que les secrets sont absents).
+# À placer dans .github/workflows/cron.yml du dépôt GitHub. NON TESTÉ (nécessite le vrai dépôt + les secrets).
+# Secrets GitHub requis : SITE_URL (ex. https://glore.pages.dev), CRON_SECRET (même valeur que dans Cloudflare Pages).
+name: glore-cron
+on:
+  schedule:
+    - cron: "17 * * * *"       # toutes les heures : expiration des commandes + alertes administrateur
+    - cron: "43 3 * * *"       # chaque nuit : rétention des données + vérification des journaux
+  workflow_dispatch: {}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Appeler la fonction planifiée
+        run: |
+          if [ "${{ github.event.schedule }}" = "43 3 * * *" ]; then Q="?daily=1"; else Q=""; fi
+          curl -fsS -X POST "${{ secrets.SITE_URL }}/api/cron$Q" -H "x-cron-secret: ${{ secrets.CRON_SECRET }}"
